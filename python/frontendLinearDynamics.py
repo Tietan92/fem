@@ -117,17 +117,17 @@ class Preprocessor(PreprocessorParent):
         self._PreprocessorParent__setBoundConditionBase(physicalTag, boundaryType=boundaryTypeID, listValues=values, listValuesDim=[1]*domainDim)
             
     
-    def setInitialCondition(self,vel,stress):
+    def setInitialCondition(self,disp):
         # Sets the initial values for the velocity field of the simulation. 
         # Calls the function `PreprocessorParent.setInitialConditionSkalar`.
         
         domainDim = self.__getDomainDim()
         
-        if len(vel) != domainDim:
+        if len(disp) != domainDim:
             
-            raise Exception('initial condition error: ' + str(domainDim) + ' velocity components expected, got ' + str(len(vel)))
+            raise Exception('initial condition error: ' + str(domainDim) + ' velocity components expected, got ' + str(len(disp)))
         
-        self._PreprocessorParent__setInitialConditionBase(values=list(vel))
+        self._PreprocessorParent__setInitialConditionBase(values=list(disp))
         
                 
     def runSolver(self, outputFileName):
