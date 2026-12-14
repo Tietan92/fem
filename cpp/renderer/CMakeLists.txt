@@ -3,6 +3,7 @@ find_package(VTK COMPONENTS
   CommonCore
   FiltersSources
   InteractionStyle
+  IOOggTheora
   RenderingContextOpenGL2
   RenderingCore
   RenderingFreeType

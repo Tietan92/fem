@@ -290,3 +290,81 @@ class Postprocessor(PostprocessorParent):
                 raise Exception('The variable name is not defined')
 
         self._PostprocessorParent__plotResultsBase(titleID, tVal,varInt,fps,1,showGridlines)
+
+    def writeToVideo(self, var, fps=10, showGridlines=False, dpi=144, fileName="videoOutput", showInNotebook=False):
+        # Writes the animation of the given variable to "<fileName>.mp4" (relative to the working
+        # directory or an absolute path; a given .mp4 extension is optional).
+        # A render window opens first: adjust camera and window size, then press Enter.
+        # dpi sets the resolution: the video has the window size scaled by dpi/72
+        # (dpi=72 -> same pixel size as the window, dpi=144 -> twice as large).
+        # showInNotebook=True embeds the finished video in the notebook (see showVideo()).
+        # Returns the path of the written video.
+
+        if self._PostprocessorParent__domainDim == 2:
+        
+            if var == 'sigma_xx':
+            
+                varInt  = 0
+                titleID = 1
+
+            elif var == 'sigma_yy':
+            
+                varInt  = 2
+                titleID = 2
+            
+            elif var == 'sigma_xy':
+            
+                varInt  = 1
+                titleID = 6
+            
+            elif var == 'mises':
+                
+                varInt  = 3
+                titleID = 7
+            
+            else:
+    
+                raise Exception('The variable name is not defined')
+
+        else:
+
+            if var == 'sigma_xx':
+            
+                varInt  = 0
+                titleID = 1
+
+            elif var == 'sigma_yy':
+            
+                varInt  = 2
+                titleID = 2
+
+            elif var == 'sigma_zz':
+            
+                varInt  = 5
+                titleID = 3
+
+            elif var == 'sigma_yz':
+            
+                varInt  = 4
+                titleID = 4
+
+            elif var == 'sigma_xz':
+            
+                varInt  = 3
+                titleID = 5
+            
+            elif var == 'sigma_xy':
+            
+                varInt  = 1
+                titleID = 6
+            
+            elif var == 'mises':
+                
+                varInt  = 6
+                titleID = 7
+            
+            else:
+    
+                raise Exception('The variable name is not defined')
+
+        return self._PostprocessorParent__writeToVideoBase(titleID,varInt,fps,1,showGridlines,dpi,fileName,showInNotebook)

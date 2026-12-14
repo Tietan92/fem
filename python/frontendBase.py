@@ -331,7 +331,7 @@ class PreprocessorParent():
         args = "cd \u0022" + folder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " +  "NOOUTPUT" " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
 
 
-        SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",8*8)
+        SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",9*8)
 
         parametersInt = np.array([1,  # isBoundaryElementPlot 
                                   1,  # isBoundaryGroupPlot
@@ -339,10 +339,11 @@ class PreprocessorParent():
                                   int(showGridlines),  # hasMeshEdges
                                  -1,  # timestamp
                                  -1 ,  # skalarFieldVariable
-                                  0 ,
-                                  0]) # fps
+                                  0 ,  # fps
+                                  0 ,  # titleID
+                                  72]) # dpi (only used for videos)
         
-        sharedMemoryParametersInt = SharedMemoryInt(8,"sharedMemoryParametersInt", "RendererSharedMemory")
+        sharedMemoryParametersInt = SharedMemoryInt(9,"sharedMemoryParametersInt", "RendererSharedMemory")
         sharedMemoryParametersInt.write(parametersInt)
         
         subprocess.Popen(args, shell=True, stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -446,7 +447,7 @@ class PostprocessorParent():
             timestamp = round(tVal*self.__frequency)
             
         
-        SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",8*8)
+        SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",9*8)
                 
         parametersInt = np.array([0,  # isBoundaryElementPlot 
                                   0,  # isBoundaryGroupPlot
@@ -455,17 +456,120 @@ class PostprocessorParent():
                                   timestamp,  # timestamp
                                   variable,  # skalarFieldVariable
                                   fps,       # fps
-                                  titleID])  
+                                  titleID,   # titleID
+                                  72])       # dpi (only used for videos)
         
-        sharedMemoryParametersInt = SharedMemoryInt(8,"sharedMemoryParametersInt", "RendererSharedMemory")
+        sharedMemoryParametersInt = SharedMemoryInt(9,"sharedMemoryParametersInt", "RendererSharedMemory")
         sharedMemoryParametersInt.write(parametersInt)
         
         #subprocess.Popen(args, shell=True, stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.STDOUT)
 
-        subprocess.Popen(args, shell=True, stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.STDOUT)            
-                
+        subprocess.Popen(args, shell=True, stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+    def __writeToVideoBase(self, titleID, variable=1, fps=10, isUpdatedLagrangePlot=0, showGridlines = False, dpi=144, fileName="videoOutput", showInNotebook=False):
+        # Returns the path of the written video, or None if no video was written.
         
+        import os 
+        import re
+        import shlex
+        import subprocess
+        from shm_module import SharedMemoryInt
+        
+        folder = str(BIN_DIR) + "/"
+        
+        # fileName is passed as 4th argument to femplot (quoted, may contain spaces)
+        args = "cd \u0022" + folder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " + self.__outputFile + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile + " " + shlex.quote(str(fileName))
+        
+        timestamp = -2 # defines that the frames should be written to video
+                
+        SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",9*8)
+                
+        parametersInt = np.array([0,  # isBoundaryElementPlot 
+                                  0,  # isBoundaryGroupPlot
+                                  isUpdatedLagrangePlot,  # isUpdatedLagrangePlot
+                                  int(showGridlines),  # hasMeshEdges
+                                  timestamp,  # timestamp
+                                  variable,  # skalarFieldVariable
+                                  fps,       # fps
+                                  titleID,   # titleID
+                                  dpi])      # dpi: video resolution = window size * dpi/72
+        
+        sharedMemoryParametersInt = SharedMemoryInt(9,"sharedMemoryParametersInt", "RendererSharedMemory")
+        sharedMemoryParametersInt.write(parametersInt)
+        
+        # femplot prints its progress (0% ... 100%) like the solvers; show it until femplot exits
+        process = subprocess.Popen(args, shell=True, stdout=subprocess.PIPE, stdin=subprocess.PIPE, stderr=subprocess.STDOUT)
+        
+        videoPath  = None # from femplot's "Video written to <path>"
+        videoWidth = None # from femplot's "Writing N frames (<width>x<height> px, ...)"
+        
+        def shortPath(path):
+            # path relative to the working directory if the video is inside it, otherwise absolute
+            relativePath = os.path.relpath(path, os.getcwd())
+            return path if relativePath.startswith("..") else relativePath
+        
+        for line in process.stdout:
+            
+            text = line.decode('utf-8', errors='replace').rstrip()
+            
+            # femplot prints absolute paths: "Writing ... to <path>" and "Video written to <path>"
+            match = re.match(r"^(Writing .* to |Video written to )(/.*)$", text)
+            
+            if match:
+                
+                text = match.group(1) + shortPath(match.group(2))
+                
+                if match.group(1) == "Video written to ":
+                    
+                    videoPath = shortPath(match.group(2))
+            
+            print(text, flush=True)
+                
+            match = re.search(r"\((\d+)x(\d+) px", text)
+            
+            if match:
+                
+                videoWidth = int(match.group(1))
+            
+        process.wait()
+        
+        if showInNotebook and videoPath is not None:
+            
+            # display it as large as the setup window was
+            displayWidth = round(videoWidth*72/max(1, dpi)) if videoWidth else 800
+            self.showVideo(videoPath, displayWidth)
+            
+        return videoPath
+                
     # public methods ----------------------------------------------------------
+    
+    def showVideo(self, fileName="videoOutput", width=800):
+        # Displays a video written by writeToVideo() in the notebook. fileName is relative to the
+        # working directory or absolute; the extension (.mp4 or .ogv) is optional.
+        # The video is embedded into the notebook output, so it also plays in VS Code,
+        # but it increases the size of the .ipynb file by about the size of the video.
+        
+        import os
+        from IPython.display import Video, display
+        
+        fileName = str(fileName)
+        
+        if os.path.splitext(fileName)[1] in (".mp4", ".ogv"):
+            
+            candidates = [fileName]
+            
+        else:
+            
+            candidates = [fileName + ".mp4", fileName + ".ogv"]
+            
+        for candidate in candidates:
+            
+            if os.path.isfile(candidate):
+                
+                display(Video(candidate, embed=True, width=width, html_attributes="controls loop"))
+                return
+            
+        raise FileNotFoundError("No video found for '" + fileName + "' (tried: " + ", ".join(candidates) + ")")
             
     def linkMesh(self,mshFile):
         # Links a mesh object to the Postprocessor. 

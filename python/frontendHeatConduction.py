@@ -223,5 +223,24 @@ class Postprocessor(PostprocessorParent):
         # Calls PostprocessorParent.plotResultsBase(fig,ax,PostprocessorParent.outputData,tVal)
         
         self._PostprocessorParent__plotResultsBase(0,tVal,variable=0,fps=fps)
+
+    def writeToVideo(self, var="temperature", fps=10, showGridlines=False, dpi=144, fileName="videoOutput", showInNotebook=False):
+        # Writes the animation of the temperature field to "<fileName>.mp4" (relative to the working
+        # directory or an absolute path; a given .mp4 extension is optional).
+        # var is only there to have the same signature as the linear dynamics frontend:
+        # the temperature is the only result of a heat conduction simulation.
+
+        if var != "temperature":
+
+            raise Exception("The variable '" + str(var) + "' is not defined for heat conduction, only 'temperature' is available")
+
+        # A render window opens first: adjust camera and window size, then press Enter.
+        # dpi sets the resolution: the video has the window size scaled by dpi/72
+        # (dpi=72 -> same pixel size as the window, dpi=144 -> twice as large).
+        # showInNotebook=True embeds the finished video in the notebook (see showVideo()).
+        # Returns the path of the written video.
+
+        # titleID 0 = "Temperature", variable 0 = temperature, no updated Lagrange plot
+        return self._PostprocessorParent__writeToVideoBase(0,0,fps,0,showGridlines,dpi,fileName,showInNotebook)
         
         

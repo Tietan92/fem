@@ -31,5 +31,16 @@ int main(int argc, char *argv[])
 
     vtkPipe.createSkalarFieldPlot(parameters);
     vtkPipe.createBoundaryGroupPlot(parameters);
-    vtkPipe.startInteractivePlot();
+
+    if (parameters.timestamp == -2) // write animation to video
+    {
+        // optional 4th argument: name of the video file, relative to the working directory or absolute
+        const std::string videoName = (argc > 4) ? argv[4] : "videoOutput";
+
+        vtkPipe.writeVideo(resolveVideoPath(workingDirectory, videoName), parameters);
+    }
+    else
+    {
+        vtkPipe.startInteractivePlot();
+    }
 }
