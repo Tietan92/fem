@@ -19,6 +19,27 @@ A lightweight Python front end handles the problem setup and passes data to the 
 
 ---
 
+## Results
+
+### Aircraft under vertical base excitation: 3D linear elastodynamics
+
+An aluminium aircraft model with 21,091 nodes. The clamped fuselage section moves vertically: a slow 0.2 Hz sway
+plus several higher-frequency components with random phases. The colors show the von Mises stress.
+10 s simulated at 150 time steps per second, played back in real time.
+
+https://github.com/user-attachments/assets/f520d4e0-f44e-4ef5-9818-14321b619f1e
+
+### CPU cooler heating up: 3D transient heat conduction
+
+A copper CPU cooler with 155,263 nodes, starting at 20 °C. Heat enters through the CPU contact surface, and all
+other surfaces lose heat to the surrounding 20 °C air by convection. 400 s simulated, played back at 20× speed.
+
+https://github.com/user-attachments/assets/7da51219-bbb4-4ef5-95a4-f9c531c2d53c
+
+Both videos were rendered with `femplot` straight from the Python front end (`Postprocessor.writeToVideo`).
+
+---
+
 ## Highlights
 
 | | |
@@ -31,7 +52,7 @@ A lightweight Python front end handles the problem setup and passes data to the 
 | **Parallelism** | OpenMP element loops with thread-private triplet buffers: no locks in the hot loop |
 | **Language** | C++20: `std::span`, `std::variant` + `std::visit`, `constexpr` lambdas, structured bindings, abbreviated function templates, `std::set::contains` |
 | **Interop** | Zero-copy data exchange Python ⇄ C++ via Boost.Interprocess shared memory and pybind11 |
-| **Visualization** | Native VTK renderer (`femplot`) with animated scalar fields and boundary group overlays |
+| **Visualization** | Native VTK renderer (`femplot`) with animated scalar fields, boundary group overlays and H.264 video export |
 
 ---
 
